@@ -14,7 +14,7 @@ public class Plugin : BasePlugin
 {
     public const string ModID = "kh1o_LetMeZoom";
     public const string ModName = "LET ME ZOOM";
-    public const string ModVersion = "1.0.0";
+    public const string ModVersion = "1.1.0";
 
     internal static ManualLogSource log;
 
@@ -60,8 +60,10 @@ public class UpdateLoop : MonoBehaviour
     {
         GameManager instance = GameManager.Instance;
         SaveManager save = SaveManager.Instance;
+        
         Camera cam = Camera.main;
         PlayerCamera pCam = ModPatches.CurrentPCam;
+        
         SliderSetting fovSlider = null;
 
         int stepAmount = Plugin._stepAmount.Value;
@@ -70,6 +72,7 @@ public class UpdateLoop : MonoBehaviour
 
         int[] minmax = { Plugin._min.Value, Plugin._max.Value };
 
+        if (ModPatches.paused) return;
         if (instance == null || !instance.isPlaying) return;
         if (cam == null || pCam == null) return;
 
@@ -97,13 +100,14 @@ public class UpdateLoop : MonoBehaviour
         currentScroll = Math.Clamp(currentScroll, minmax[0], minmax[1]);
         save.config.cfVideoSettings.fov = currentScroll;
         pCam.SetFov(currentScroll);
+
     }
 }
 
 internal static class ModPatches
 {
     internal static PlayerCamera CurrentPCam = null;
-    internal static float currentZoomValue = 0f;
+    internal static bool paused = false;
 
     [HarmonyPatch(typeof(PlayerCamera), nameof(PlayerCamera.Update))]
     internal static class GetPCam
@@ -112,6 +116,16 @@ internal static class ModPatches
         {
             if (__instance != null)
                 CurrentPCam = __instance;
+        }
+    }
+
+    [HarmonyPatch(typeof(PauseUi), nameof(PauseUi.IsPaused))]
+    internal static class PauseState
+    {
+        static void Postfix(PauseUi __instance, ref bool __result)
+        {
+            if (__instance == null) return;
+            paused = __result;
         }
     }
 }
