@@ -63,30 +63,19 @@ public class UpdateLoop : MonoBehaviour
         
         Camera cam = Camera.main;
         PlayerCamera pCam = ModPatches.CurrentPCam;
-        
-        SliderSetting fovSlider = null;
 
         int stepAmount = Plugin._stepAmount.Value;
         bool invert = Plugin._invert.Value;
         int currentScroll = 0;
 
-        int[] minmax = { Plugin._min.Value, Plugin._max.Value };
+        int[] minmax = { Plugin._min.Value, Plugin._max.Value }; // minimum FOV and max FOV
 
-        if (ModPatches.paused) return;
-        if (instance == null || !instance.isPlaying) return;
+        if (ModPatches.paused) return; // if the gmae is paused dont run the code at all
+        if (instance == null || !instance.isPlaying) return; // starts only when you're fully in the game (after the portal cutscene)
         if (cam == null || pCam == null) return;
 
         float scroll = Input.mouseScrollDelta.y;
         currentScroll = (int)cam.fieldOfView;
-
-        if (!fovSlider)
-        {
-            foreach (var s in Resources.FindObjectsOfTypeAll<SliderSetting>())
-            {
-                if (s._settingName != "fov") continue;
-                fovSlider = (SliderSetting)s;
-            }
-        }
 
         if (scroll > 0f)
         {
@@ -98,9 +87,8 @@ public class UpdateLoop : MonoBehaviour
         }
 
         currentScroll = Math.Clamp(currentScroll, minmax[0], minmax[1]);
-        save.config.cfVideoSettings.fov = currentScroll;
+        save.config.cfVideoSettings.fov = currentScroll; // i had to do this because the game just automatically sets the fov back to the saved one
         pCam.SetFov(currentScroll);
-
     }
 }
 
@@ -109,6 +97,7 @@ internal static class ModPatches
     internal static PlayerCamera CurrentPCam = null;
     internal static bool paused = false;
 
+    // Gets the playerCamera script to use the SetFOV() method
     [HarmonyPatch(typeof(PlayerCamera), nameof(PlayerCamera.Update))]
     internal static class GetPCam
     {
@@ -119,6 +108,7 @@ internal static class ModPatches
         }
     }
 
+    // This checks if the game is paused or not
     [HarmonyPatch(typeof(PauseUi), nameof(PauseUi.IsPaused))]
     internal static class PauseState
     {
